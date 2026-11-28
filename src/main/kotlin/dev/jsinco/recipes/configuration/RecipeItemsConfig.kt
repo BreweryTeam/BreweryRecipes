@@ -34,7 +34,15 @@ class RecipeItemsConfig : OkaeriConfig() {
     @CustomKey("merge-in-crafting-grid")
     var mergeInCraftingGrid: Boolean = true
 
+    @Comment("Should recipe items be merged into the recipe book even if they wouldn't reveal anything new?")
+    @CustomKey("merge-redundant")
+    var mergeRedundant: Boolean = false
+
     @Comment("Allow recipe items to be combined into a single (more complete) recipe item in a crafting grid?")
     @CustomKey("combine-in-crafting-grid")
     var combineInCraftingGrid: Boolean = true
+
+    @Comment("Should recipe items be combined even if they wouldn't reveal anything new?")
+    @CustomKey("combine-redundant")
+    var combineRedundant: Boolean = false
 }

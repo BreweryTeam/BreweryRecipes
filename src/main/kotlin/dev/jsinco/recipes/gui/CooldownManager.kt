@@ -4,8 +4,8 @@ import dev.jsinco.recipes.BreweryRecipes
 import net.kyori.adventure.sound.Sound
 import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
-import java.util.*
 import java.util.Collections.synchronizedMap
+import java.util.UUID
 
 object CooldownManager {
 
@@ -20,6 +20,8 @@ object CooldownManager {
     private val openCooldowns: MutableMap<UUID, Long> = synchronizedMap(mutableMapOf())
     private val pageCooldowns: MutableMap<UUID, Long> = synchronizedMap(mutableMapOf())
     private val modeSwitchCooldowns: MutableMap<UUID, Long> = synchronizedMap(mutableMapOf())
+
+    fun getSound(): Sound = COOLDOWN_SOUND
 
     fun tryOpen(player: Player): Boolean =
         tryConsume(
