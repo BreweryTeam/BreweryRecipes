@@ -93,6 +93,10 @@ class BreweryRecipes : JavaPlugin() {
         Bukkit.getPluginManager().registerEvents(RecipeItemListener(), this)
         Bukkit.getPluginManager().registerEvents(MigrationListener(), this)
         Bukkit.getPluginManager().registerEvents(playerEventListener, this)
+        Bukkit.getOnlinePlayers().forEach { player ->
+            recipeViewManager.initiateCacheFor(player.uniqueId)
+            completedRecipeManager.initiateCacheFor(player.uniqueId)
+        }
         registerCommands()
         recipesConfig.book.craftingRecipe.register("recipes_book", BookUtil.createBook())
         spawnConfig.recipeSpawning
