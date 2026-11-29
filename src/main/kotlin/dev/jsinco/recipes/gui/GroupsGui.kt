@@ -96,11 +96,14 @@ class GroupsGui(
         if (!hasNextPage()) return
         page++
         render()
+        BreweryRecipes.soundsConfig.page.play(player)
     }
 
     private fun previousPage() {
-        page = (page - 1).coerceAtLeast(0)
+        if (page <= 0) return
+        page--
         render()
+        BreweryRecipes.soundsConfig.page.play(player)
     }
 
     private fun hasNextPage(): Boolean {
@@ -192,6 +195,7 @@ class GroupsGui(
             GuiItem.Type.OPEN_ALL_GROUP -> {
                 if (CooldownManager.tryModeSwitch(player)) {
                     GuiManager.openRecipesGui(mode, player, target, null, admin)
+                    BreweryRecipes.soundsConfig.groups.play(player)
                 }
             }
             GuiItem.Type.OPEN_GROUP -> {
@@ -199,6 +203,7 @@ class GroupsGui(
                     val groupId = clickedItem.persistentDataContainer[GuiEventListener.GUI_GROUP, PersistentDataType.STRING] ?: return
                     val group = BreweryRecipes.brewingIntegration.getGroup(groupId) ?: return
                     GuiManager.openRecipesGui(mode, player, target, group, admin)
+                    BreweryRecipes.soundsConfig.groups.play(player)
                 }
             }
             else -> {}

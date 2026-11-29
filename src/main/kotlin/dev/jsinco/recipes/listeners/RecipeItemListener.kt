@@ -1,7 +1,6 @@
 package dev.jsinco.recipes.listeners
 
 import dev.jsinco.recipes.BreweryRecipes
-import dev.jsinco.recipes.gui.CooldownManager
 import dev.jsinco.recipes.recipe.RecipeView
 import dev.jsinco.recipes.recipe.RecipeViewLoreWriter
 import dev.jsinco.recipes.util.BookUtil
@@ -56,7 +55,7 @@ class RecipeItemListener : Listener {
         }
 
         mergeIntoBook(player, recipeView, "breweryrecipes.spawning.item.redeemed")
-        BreweryRecipes.recipesConfig.sounds.merge.play(player)
+        BreweryRecipes.soundsConfig.merge.play(player)
         item.amount -= 1
     }
 
@@ -81,12 +80,12 @@ class RecipeItemListener : Listener {
         event.isCancelled = true
         if (!config.mergeRedundant && !revealsNewInfo(bookView(player, recipeView.recipeIdentifier), recipeView)) {
             player.sendActionBar(Component.translatable("breweryrecipes.recipe-item.nothing-new"))
-            player.playSound(CooldownManager.getSound())
+            BreweryRecipes.soundsConfig.denied.play(player)
             player.updateInventory()
             return
         }
         mergeIntoBook(player, recipeView)
-        BreweryRecipes.recipesConfig.sounds.merge.play(player)
+        BreweryRecipes.soundsConfig.merge.play(player)
 
         // Someone please fix events in creative mode
         if (event.click != ClickType.CREATIVE) {
@@ -131,7 +130,7 @@ class RecipeItemListener : Listener {
         lastRedundancyNotice[player.uniqueId] = notice
 
         player.sendActionBar(Component.translatable("breweryrecipes.recipe-item.nothing-new"))
-        player.playSound(CooldownManager.getSound())
+        BreweryRecipes.soundsConfig.denied.play(player)
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -147,7 +146,7 @@ class RecipeItemListener : Listener {
             if (inventory.result?.isEmpty != false) {
                 event.isCancelled = true
                 player.sendActionBar(Component.translatable("breweryrecipes.recipe-item.nothing-new"))
-                player.playSound(CooldownManager.getSound())
+                BreweryRecipes.soundsConfig.denied.play(player)
             }
             return
         }
@@ -159,7 +158,7 @@ class RecipeItemListener : Listener {
         if (!deliverResult(player, event.click, plan.result)) return
         plan.viewsToMerge.forEach { mergeIntoBook(player, it) }
         consumeMatrix(inventory, plan.slotsToConsume)
-        val sounds = BreweryRecipes.recipesConfig.sounds
+        val sounds = BreweryRecipes.soundsConfig
         (if (plan.viewsToMerge.isEmpty()) sounds.combine else sounds.merge).play(player)
         player.updateInventory()
     }

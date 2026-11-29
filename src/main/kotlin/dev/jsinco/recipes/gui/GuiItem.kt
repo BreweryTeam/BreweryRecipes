@@ -22,6 +22,7 @@ data class GuiItem(private val item: ItemStack, val type: Type) {
         NEXT_PAGE,
         PREVIOUS_PAGE,
         NO_ACTION,
+        RECIPE,
         SWITCH_MODE,
         SET_MODE_FRAGMENTS,
         SET_MODE_BREWED,

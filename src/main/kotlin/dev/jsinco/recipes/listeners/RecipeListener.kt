@@ -47,7 +47,7 @@ class RecipeListener : Listener {
                     )
                 )
             )
-            BreweryRecipes.recipesConfig.sounds.merge.play(event.player)
+            BreweryRecipes.soundsConfig.merge.play(event.player)
             item.amount -= 1
             return
         }
@@ -83,7 +83,7 @@ class RecipeListener : Listener {
                 )
             )
         )
-        BreweryRecipes.recipesConfig.sounds.merge.play(event.player)
+        BreweryRecipes.soundsConfig.merge.play(event.player)
         item.amount -= 1
     }
 }

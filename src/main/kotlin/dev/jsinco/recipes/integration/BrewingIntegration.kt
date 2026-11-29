@@ -20,7 +20,7 @@ interface BrewingIntegration {
         return createDisplayItem(
             recipeDisplay,
             goodQualityName = BreweryRecipes.guiConfig.recipes.useGoodQualityName
-        )?.let { GuiItem(it, GuiItem.Type.NO_ACTION) }
+        )?.let { GuiItem(it, GuiItem.Type.RECIPE) }
     }
 
     fun createDisplayItem(

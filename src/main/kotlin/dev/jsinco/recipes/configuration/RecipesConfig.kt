@@ -55,13 +55,4 @@ class RecipesConfig : OkaeriConfig() {
     @Comment("Recipe item settings")
     @CustomKey("recipe-items")
     var recipeItems = RecipeItemsConfig()
-
-    var sounds = SoundsConfig()
-    class SoundsConfig : OkaeriConfig() {
-        @Comment("Merge sound (redeeming, dropping onto the book, crafting grid)")
-        var merge = SoundConfig("minecraft:item.book.page_turn")
-
-        @Comment("Combine sound (recipe items)")
-        var combine = SoundConfig("minecraft:ui.cartography_table.take_result")
-    }
 }

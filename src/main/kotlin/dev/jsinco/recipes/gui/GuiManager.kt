@@ -22,6 +22,7 @@ object GuiManager {
         admin: Boolean = false
     ) {
         if (!CooldownManager.tryOpen(viewer)) return
+        BreweryRecipes.soundsConfig.open.play(viewer)
         when (BreweryRecipes.guiConfig.defaultView) {
             RecipeBookView.RECIPES -> openRecipesGui(BreweryRecipes.guiConfig.defaultMode, viewer, target, null, admin)
             RecipeBookView.GROUPS -> {

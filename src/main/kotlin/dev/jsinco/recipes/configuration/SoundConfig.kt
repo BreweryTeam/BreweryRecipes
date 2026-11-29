@@ -8,10 +8,11 @@ import org.bukkit.entity.Player
 
 class SoundConfig() : OkaeriConfig() {
 
-    constructor(sound: String, volume: Float = 1.0f, pitch: Float = 1.0f) : this() {
+    constructor(sound: String, volume: Float = 1.0f, pitch: Float = 1.0f, seed: Long? = null) : this() {
         this.sound = Key.key(sound)
         this.volume = volume
         this.pitch = pitch
+        this.seed = seed
     }
 
     var enabled: Boolean = true
@@ -26,9 +27,20 @@ class SoundConfig() : OkaeriConfig() {
 
     var pitch: Float = 1.0f
 
+    @Comment("null for random/default seed")
+    var seed: Long? = null
+
     fun play(player: Player) {
         if (!enabled) return
         val key = sound ?: return
-        player.playSound(Sound.sound(key, source, volume, pitch))
+        player.playSound(
+            Sound.sound()
+                .type(key)
+                .source(source)
+                .volume(volume)
+                .pitch(pitch)
+                .apply { this@SoundConfig.seed?.let { seed(it) } }
+                .build()
+        )
     }
 }

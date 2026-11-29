@@ -41,11 +41,14 @@ class RecipesGui(
         if (!hasNextPage()) return
         page++
         render()
+        BreweryRecipes.soundsConfig.page.play(player)
     }
 
     private fun previousPage() {
-        page = (page - 1).coerceAtLeast(0)
+        if (page <= 0) return
+        page--
         render()
+        BreweryRecipes.soundsConfig.page.play(player)
     }
 
     private fun resolveUntil(needed: Int) {
@@ -128,18 +131,25 @@ class RecipesGui(
                     else -> cycleCategory(1)
                 }
                 GuiManager.openRecipesGui(mode, player, target, next, admin)
+                BreweryRecipes.soundsConfig.category.play(player)
             }
             GuiItem.Type.NEXT_PAGE -> if (CooldownManager.tryPageSwitch(player)) nextPage()
             GuiItem.Type.PREVIOUS_PAGE -> if (CooldownManager.tryPageSwitch(player)) previousPage()
             GuiItem.Type.VIEW_GROUPS -> {
                 GuiManager.openGroupsGui(mode, player, target, admin)
+                BreweryRecipes.soundsConfig.groups.play(player)
             }
             GuiItem.Type.SWITCH_MODE -> {
-                if (CooldownManager.tryModeSwitch(player)) GuiManager.openRecipesGui(mode.next(), player, target, group, admin)
+                if (!CooldownManager.tryModeSwitch(player)) return
+                GuiManager.openRecipesGui(mode.next(), player, target, group, admin)
+                BreweryRecipes.soundsConfig.modeSwitch.play(player)
             }
+            GuiItem.Type.RECIPE -> BreweryRecipes.soundsConfig.recipeClick.play(player)
             else -> {
                 val targetMode = type.targetMode() ?: return
-                if (CooldownManager.tryModeSwitch(player)) GuiManager.openRecipesGui(targetMode, player, target, group, admin)
+                if (!CooldownManager.tryModeSwitch(player)) return
+                GuiManager.openRecipesGui(targetMode, player, target, group, admin)
+                BreweryRecipes.soundsConfig.modeSwitch.play(player)
             }
         }
     }

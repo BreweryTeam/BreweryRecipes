@@ -12,6 +12,7 @@ import dev.jsinco.recipes.configuration.GuiConfig
 import dev.jsinco.recipes.configuration.DetailsConfig
 import dev.jsinco.recipes.configuration.RecipesConfig
 import dev.jsinco.recipes.configuration.RecipesTranslator
+import dev.jsinco.recipes.configuration.SoundsConfig
 import dev.jsinco.recipes.configuration.SpawnConfig
 import dev.jsinco.recipes.configuration.migration.Migrations
 import dev.jsinco.recipes.configuration.serialize.*
@@ -54,6 +55,7 @@ class BreweryRecipes : JavaPlugin() {
         lateinit var guiConfig: GuiConfig
         lateinit var spawnConfig: SpawnConfig
         lateinit var detailsConfig: DetailsConfig
+        lateinit var soundsConfig: SoundsConfig
         lateinit var recipeViewManager: RecipeViewManager
         lateinit var completedRecipeManager: RecipeCompletionManager
         lateinit var recipeGuiItemCache: RecipeGuiItemCache
@@ -77,6 +79,7 @@ class BreweryRecipes : JavaPlugin() {
         guiConfig = readGuiConfig()
         spawnConfig = readSpawnConfig()
         detailsConfig = readDetailsConfig()
+        soundsConfig = readSoundsConfig()
         storageImpl = DataManager(dataFolder).storageImpl
         recipeViewManager = RecipeViewManager(storageImpl)
         completedRecipeManager = RecipeCompletionManager(storageImpl)
@@ -211,6 +214,16 @@ class BreweryRecipes : JavaPlugin() {
         }
     }
 
+    private fun readSoundsConfig(): SoundsConfig {
+        return ConfigManager.create(SoundsConfig::class.java) {
+            it.withConfigurer(YamlBukkitConfigurer(), *configSerdes())
+            it.withBindFile(File(this.dataFolder, "sounds.yml"))
+            it.saveDefaults()
+            it.load(true)
+            it.save()
+        }
+    }
+
     override fun onLoad() {
         instance = this
         hotLoaded = Bukkit.getWorlds().isNotEmpty() // Highly scientific hot-load detection™
@@ -224,6 +237,7 @@ class BreweryRecipes : JavaPlugin() {
         guiConfig = readGuiConfig()
         spawnConfig = readSpawnConfig()
         detailsConfig = readDetailsConfig()
+        soundsConfig = readSoundsConfig()
         translator?.reload()
         recipeGuiItemCache.clearGlobal()
         RecipeViewLoreWriter.bumpVersion()
