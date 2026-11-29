@@ -56,6 +56,7 @@ class RecipeItemListener : Listener {
         }
 
         mergeIntoBook(player, recipeView, "breweryrecipes.spawning.item.redeemed")
+        BreweryRecipes.recipesConfig.sounds.merge.play(player)
         item.amount -= 1
     }
 
@@ -85,6 +86,7 @@ class RecipeItemListener : Listener {
             return
         }
         mergeIntoBook(player, recipeView)
+        BreweryRecipes.recipesConfig.sounds.merge.play(player)
 
         // Someone please fix events in creative mode
         if (event.click != ClickType.CREATIVE) {
@@ -157,6 +159,8 @@ class RecipeItemListener : Listener {
         if (!deliverResult(player, event.click, plan.result)) return
         plan.viewsToMerge.forEach { mergeIntoBook(player, it) }
         consumeMatrix(inventory, plan.slotsToConsume)
+        val sounds = BreweryRecipes.recipesConfig.sounds
+        (if (plan.viewsToMerge.isEmpty()) sounds.combine else sounds.merge).play(player)
         player.updateInventory()
     }
 
