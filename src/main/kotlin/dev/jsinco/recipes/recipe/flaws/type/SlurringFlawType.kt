@@ -48,6 +48,9 @@ object SlurringFlawType : FlawType {
         FlawTextModificationWriter.traverse(component) { text, startPos ->
             val replacements = drunkenReplacements
             for (replacement in replacements) {
+                if (config.intensity < replacement.minimumIntensity) {
+                    continue
+                }
                 val found = replacement.replacements(text, config.seed, startPos) { pos ->
                     session.appliesTo(pos)
                 }
