@@ -1,12 +1,15 @@
 package dev.jsinco.recipes.integration
 
+import dev.jsinco.brewery.api.brew.Brew
 import dev.jsinco.brewery.api.brew.BrewQuality
+import dev.jsinco.brewery.api.brew.BrewScore
 import dev.jsinco.brewery.api.ingredient.IngredientGroup
 import dev.jsinco.brewery.bukkit.api.TheBrewingProjectApi
 import dev.jsinco.recipes.BreweryRecipes
 import dev.jsinco.recipes.listeners.TheBrewingProjectListener
 import dev.jsinco.recipes.recipe.BreweryRecipe
 import dev.jsinco.recipes.recipe.BreweryRecipeGroup
+import dev.jsinco.recipes.util.Logger
 import dev.jsinco.recipes.util.TBPRecipeConverter
 import io.papermc.paper.datacomponent.DataComponentTypes
 import net.kyori.adventure.text.Component
@@ -32,6 +35,36 @@ object TbpBrewingIntegration : BrewingIntegration {
         val recipe = getApi().recipeRegistry.getRecipe(identifier).getOrNull() ?: return null
         return recipe.getRecipeResult(BrewQuality.EXCELLENT).newLorelessItem()
     }
+
+    override fun createBrew(identifier: String, quality: BrewSpawnQuality): ItemStack? {
+        val api = getApi()
+        val recipe = api.recipeRegistry.getRecipe(identifier).getOrNull() ?: return null
+        val brew = api.brewManager.createBrew(recipe.steps)
+        val tbpQuality = when (quality) {
+            BrewSpawnQuality.EXCELLENT -> BrewQuality.EXCELLENT
+            BrewSpawnQuality.GOOD -> BrewQuality.GOOD
+            BrewSpawnQuality.BAD -> BrewQuality.BAD
+        }
+        val match = api.brewManager.matcher()
+            .matchAgainstOnly(recipe)
+            .build()
+            .match(brew)
+        overrideScoreQuality(match.score(), tbpQuality)
+        return match.toItem(Brew.State.Other(), tbpQuality)
+    }
+
+    // The brew is replicated perfectly, so its score (and the star rating in its lore) would always be excellent
+    // TBP's own replicate command overrides the quality of the score, which sadly isn't exposed in the API yet
+    private fun overrideScoreQuality(score: BrewScore, quality: BrewQuality) {
+        try {
+            score.javaClass.getMethod("setQualityOverride", BrewQuality::class.java).invoke(score, quality)
+        } catch (e: ReflectiveOperationException) {
+            Logger.logErr("Could not override the quality of a replicated brew, its lore may show the wrong score")
+            Logger.logErr(e)
+        }
+    }
+
+    override fun spawnBrewPermission() = "brewery.command.replicate"
 
     override fun brewDisplayName(identifier: String, goodQuality: Boolean): Component? {
         val recipe = getApi().recipeRegistry.getRecipe(identifier).getOrNull() ?: return null

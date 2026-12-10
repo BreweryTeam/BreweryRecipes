@@ -35,6 +35,19 @@ object GuiManager {
         }
     }
 
+    fun canViewAdminGui(player: Player) = RecipeBookMode.entries.any { it.hasOverridePermission(player) }
+
+    fun adminMode(player: Player): RecipeBookMode {
+        val defaultMode = BreweryRecipes.guiConfig.defaultMode
+        return if (defaultMode.hasOverridePermission(player) || !canViewAdminGui(player)) defaultMode else defaultMode.next()
+    }
+
+    fun openAdminGui(viewer: Player) {
+        if (!CooldownManager.tryOpen(viewer)) return
+        BreweryRecipes.soundsConfig.open.play(viewer)
+        openRecipesGui(adminMode(viewer), viewer, admin = true)
+    }
+
     fun openRecipesGui(
         mode: RecipeBookMode,
         viewer: Player,

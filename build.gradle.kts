@@ -150,6 +150,7 @@ bukkit {
                 "breweryrecipes.command.clear",
                 "breweryrecipes.command.give",
                 "breweryrecipes.command.givebook",
+                "breweryrecipes.command.giveadminbook",
                 "breweryrecipes.command.open",
                 "breweryrecipes.command.open.as",
                 "breweryrecipes.command.reload",

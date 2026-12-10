@@ -7,6 +7,7 @@ import dev.jsinco.recipes.gui.GuiItem
 import dev.jsinco.recipes.gui.GuiManager
 import dev.jsinco.recipes.gui.RecipesGui
 import dev.jsinco.recipes.util.BookUtil
+import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
@@ -56,11 +57,18 @@ class GuiEventListener : Listener {
         if (event.action != Action.RIGHT_CLICK_BLOCK && event.action != Action.RIGHT_CLICK_AIR) return
         val item = event.item ?: return
         val player = event.player
-        if (!BookUtil.isBook(item)) {
+        if (BookUtil.isAdminBook(item)) {
+            if (BreweryRecipes.recipesConfig.adminBook.requirePermission && !GuiManager.canViewAdminGui(player)) {
+                player.sendActionBar(Component.translatable("breweryrecipes.admin-book.no-permission"))
+                BreweryRecipes.soundsConfig.denied.play(player)
+            } else {
+                GuiManager.openAdminGui(player)
+            }
+        } else if (BookUtil.isBook(item)) {
+            GuiManager.openGui(player)
+        } else {
             return
         }
-
-        GuiManager.openGui(player)
 
         event.setUseInteractedBlock(Event.Result.DENY)
         event.setUseItemInHand(Event.Result.DENY)

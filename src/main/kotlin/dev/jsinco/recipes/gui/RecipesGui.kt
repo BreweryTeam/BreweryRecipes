@@ -1,10 +1,12 @@
 package dev.jsinco.recipes.gui
 
 import dev.jsinco.recipes.BreweryRecipes
+import dev.jsinco.recipes.integration.BrewSpawnQuality
 import dev.jsinco.recipes.recipe.BreweryRecipeGroup
 import dev.jsinco.recipes.recipe.RecipeDisplay
 import dev.jsinco.recipes.util.ComponentUtil
 import dev.jsinco.recipes.util.GUIUtil
+import dev.jsinco.recipes.util.PdcKeys
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
 import net.kyori.adventure.text.Component
@@ -17,6 +19,7 @@ import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
 
 class RecipesGui(
     private val player: Player,
@@ -144,7 +147,10 @@ class RecipesGui(
                 GuiManager.openRecipesGui(mode.next(), player, target, group, admin)
                 BreweryRecipes.soundsConfig.modeSwitch.play(player)
             }
-            GuiItem.Type.RECIPE -> BreweryRecipes.soundsConfig.recipeClick.play(player)
+            GuiItem.Type.RECIPE -> {
+                BreweryRecipes.soundsConfig.recipeClick.play(player)
+                if (admin) giveBrew(clickedItem, click)
+            }
             else -> {
                 val targetMode = type.targetMode() ?: return
                 if (!CooldownManager.tryModeSwitch(player)) return
@@ -152,6 +158,23 @@ class RecipesGui(
                 BreweryRecipes.soundsConfig.modeSwitch.play(player)
             }
         }
+    }
+
+    private fun giveBrew(clickedItem: ItemStack, click: ClickType) {
+        val config = BreweryRecipes.recipesConfig.adminGui
+        if (!config.giveBrewsOnClick) return
+        val integration = BreweryRecipes.brewingIntegration
+        if (config.giveBrewsRequirePermission && !player.hasPermission(integration.spawnBrewPermission())) return
+        val quality = when (click) {
+            ClickType.LEFT, ClickType.SHIFT_LEFT -> BrewSpawnQuality.EXCELLENT
+            ClickType.MIDDLE, ClickType.SWAP_OFFHAND -> BrewSpawnQuality.GOOD
+            ClickType.RIGHT, ClickType.SHIFT_RIGHT -> BrewSpawnQuality.BAD
+            else -> return
+        }
+        val recipeKey = clickedItem.persistentDataContainer.get(PdcKeys.GUI_RECIPE_KEY, PersistentDataType.STRING) ?: return
+        val brew = integration.createBrew(recipeKey, quality) ?: return
+        player.inventory.addItem(brew).values
+            .forEach { leftover -> player.location.world.dropItemNaturally(player.location, leftover) }
     }
 
     override fun open() = open(player)

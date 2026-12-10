@@ -1,10 +1,8 @@
 package dev.jsinco.recipes.commands
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
-import dev.jsinco.recipes.BreweryRecipes
 import dev.jsinco.recipes.commands.argument.JoinedPlayerArgumentType
 import dev.jsinco.recipes.gui.GuiManager
-import dev.jsinco.recipes.gui.RecipeBookMode
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
@@ -35,18 +33,11 @@ object RecipeOpenCommand {
                             context.source.sender.sendMessage(Component.translatable("breweryrecipes.command.invalid.sender"))
                             return@executes 1
                         }
-                        val defaultMode = BreweryRecipes.guiConfig.defaultMode
-                        val mode = if (defaultMode.hasOverridePermission(sender)) {
-                            defaultMode
-                        } else {
-                            // player must have permission for other mode since requires() checked if player has either permission
-                            defaultMode.next()
-                        }
-                        GuiManager.openRecipesGui(mode, sender, admin = true)
+                        GuiManager.openRecipesGui(GuiManager.adminMode(sender), sender, admin = true)
                         return@executes 1
                     }.requires { stack ->
                         val sender = stack.sender
-                        return@requires sender is Player && RecipeBookMode.entries.any { it.hasOverridePermission(sender) }
+                        return@requires sender is Player && GuiManager.canViewAdminGui(sender)
                     }
             )
             .then(

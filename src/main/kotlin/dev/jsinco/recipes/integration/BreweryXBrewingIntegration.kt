@@ -22,6 +22,18 @@ object BreweryXBrewingIntegration : BrewingIntegration {
         return recipe.createBrew(10).createItem()
     }
 
+    override fun createBrew(identifier: String, quality: BrewSpawnQuality): ItemStack? {
+        val recipe = BRecipe.getRecipes().firstOrNull { it.id.equals(identifier, true) } ?: return null
+        val breweryXQuality = when (quality) {
+            BrewSpawnQuality.EXCELLENT -> 10
+            BrewSpawnQuality.GOOD -> 5
+            BrewSpawnQuality.BAD -> 1
+        }
+        return recipe.createBrew(breweryXQuality).createItem(recipe)
+    }
+
+    override fun spawnBrewPermission() = "brewery.cmd.create"
+
     override fun brewDisplayName(identifier: String, goodQuality: Boolean): Component? {
         val recipe = BRecipe.getRecipes().firstOrNull { it.id.equals(identifier, true) } ?: return null
         val quality = if (goodQuality) 5 else 10

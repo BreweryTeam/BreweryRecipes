@@ -6,6 +6,7 @@ import dev.jsinco.recipes.recipe.BreweryRecipe
 import dev.jsinco.recipes.recipe.BreweryRecipeGroup
 import dev.jsinco.recipes.recipe.UndiscoveredRecipe
 import dev.jsinco.recipes.recipe.RecipeDisplay
+import dev.jsinco.recipes.util.PdcKeys
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
 import net.kyori.adventure.text.Component
@@ -14,13 +15,19 @@ import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Color
 import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
 
 interface BrewingIntegration {
     fun createGuiItem(recipeDisplay: RecipeDisplay): GuiItem? {
         return createDisplayItem(
             recipeDisplay,
             goodQualityName = BreweryRecipes.guiConfig.recipes.useGoodQualityName
-        )?.let { GuiItem(it, GuiItem.Type.RECIPE) }
+        )?.let { item ->
+            item.editPersistentDataContainer {
+                it.set(PdcKeys.GUI_RECIPE_KEY, PersistentDataType.STRING, recipeDisplay.recipeKey())
+            }
+            GuiItem(item, GuiItem.Type.RECIPE)
+        }
     }
 
     fun createDisplayItem(
@@ -54,6 +61,8 @@ interface BrewingIntegration {
     }
 
     fun createItem(identifier: String): ItemStack?
+    fun createBrew(identifier: String, quality: BrewSpawnQuality): ItemStack?
+    fun spawnBrewPermission(): String
     fun brewDisplayName(identifier: String, goodQuality: Boolean = false): Component?
     fun brewIngredientColor(ingredientKey: String): Color?
     fun ingredientColor(ingredientKey: String): Color?

@@ -52,6 +52,14 @@ class RecipesConfig : OkaeriConfig() {
     @CustomKey("recipes-book")
     var book = RecipesBookConfig()
 
+    @Comment("Admin recipe book item settings. Opens the admin recipe book instead of the regular one")
+    @CustomKey("admin-recipes-book")
+    var adminBook = AdminRecipesBookConfig()
+
+    @Comment("Admin recipe book GUI settings")
+    @CustomKey("admin-gui")
+    var adminGui = AdminGuiConfig()
+
     @Comment("Recipe item settings")
     @CustomKey("recipe-items")
     var recipeItems = RecipeItemsConfig()
