@@ -3,6 +3,7 @@ package dev.jsinco.recipes.configuration
 import eu.okaeri.configs.OkaeriConfig
 import eu.okaeri.configs.annotation.Comment
 import eu.okaeri.configs.annotation.CustomKey
+import org.bukkit.World
 import java.util.*
 
 class RecipesConfig : OkaeriConfig() {
@@ -12,6 +13,12 @@ class RecipesConfig : OkaeriConfig() {
 
     @Comment("Migrate from the old BreweryX-Recipes-Addon?")
     var migrate: Boolean = true
+
+    @Comment(
+        "Worlds where recipes can't be found."
+    )
+    @CustomKey("disabled-worlds")
+    var disabledWorlds: List<String> = listOf()
 
     @Comment(
         "How recipes are ordered in the recipe book:",
@@ -63,4 +70,9 @@ class RecipesConfig : OkaeriConfig() {
     @Comment("Recipe item settings")
     @CustomKey("recipe-items")
     var recipeItems = RecipeItemsConfig()
+
+    fun isWorldDisabled(world: World?): Boolean {
+        if (world == null) return false
+        return disabledWorlds.any { it.equals(world.key) || it.equals(world.name, true) }
+    }
 }

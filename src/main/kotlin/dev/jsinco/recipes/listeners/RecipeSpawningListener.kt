@@ -6,6 +6,7 @@ import dev.jsinco.recipes.configuration.spawning.triggers.InventoryFillTrigger
 import dev.jsinco.recipes.configuration.spawning.triggers.LootSpawnTrigger
 import dev.jsinco.recipes.configuration.spawning.triggers.PremadeTrigger
 import net.kyori.adventure.key.Key
+import org.bukkit.Keyed
 import org.bukkit.Location
 import org.bukkit.block.Container
 import org.bukkit.entity.EntityType
@@ -14,9 +15,12 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockDropItemEvent
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.entity.EntityDeathEvent
+import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.player.PlayerFishEvent
 import org.bukkit.event.world.LootGenerateEvent
+import org.bukkit.inventory.Recipe
 import org.bukkit.loot.LootTable
 
 class RecipeSpawningListener : Listener {
@@ -117,7 +121,29 @@ class RecipeSpawningListener : Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPrepareCraft(event: PrepareItemCraftEvent) {
+        if (!isSpawningRecipe(event.recipe)) return
+        if (!BreweryRecipes.recipesConfig.isWorldDisabled(event.view.player.world)) return
+        event.inventory.result = null
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        if (!isSpawningRecipe(event.recipe)) return
+        if (!BreweryRecipes.recipesConfig.isWorldDisabled(event.block.world)) return
+        event.isCancelled = true
+    }
+
+    private fun isSpawningRecipe(recipe: Recipe?): Boolean {
+        val recipeKey = (recipe as? Keyed)?.key ?: return false
+        return recipeKey.namespace == BreweryRecipes.key("spawning").namespace && recipeKey.key.startsWith("spawning/")
+    }
+
     private fun conditionsMatch(spawnConfig: SpawnDefinition, location: Location): Boolean {
+        if (BreweryRecipes.recipesConfig.isWorldDisabled(location.world)) {
+            return false
+        }
         if (spawnConfig.conditionBlacklist?.matchesLocation(location) ?: false) {
             return false
         }
