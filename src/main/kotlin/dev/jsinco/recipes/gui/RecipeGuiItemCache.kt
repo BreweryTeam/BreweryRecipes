@@ -48,4 +48,8 @@ class RecipeGuiItemCache : PersistencyLinkedCache {
     override fun initiateCacheFor(playerUuid: UUID) {
         // lazy - nothing to init
     }
+
+    override fun evictCacheFor(playerUuid: UUID) {
+        clearAll(playerUuid)
+    }
 }

@@ -1,7 +1,6 @@
 package dev.jsinco.recipes.listeners
 
 import com.destroystokyo.paper.profile.PlayerProfile
-import dev.jsinco.recipes.BreweryRecipes
 import dev.jsinco.recipes.data.PersistencyLinkedCache
 import dev.jsinco.recipes.recipe.RecipeViewManager.Companion.CACHE_LIFETIME
 import io.papermc.paper.connection.PlayerConfigurationConnection
@@ -33,22 +32,28 @@ class PlayerEventListener(
                 else -> null
             }
         profile?.id?.let { playerUuid ->
-            forRemoval.remove(playerUuid)
-            persistencyLinkedCaches.forEach { it.initiateCacheFor(playerUuid) }
+            synchronized(forRemoval) {
+                forRemoval.remove(playerUuid)
+                persistencyLinkedCaches.forEach { it.initiateCacheFor(playerUuid) }
+            }
         }
     }
 
     @EventHandler
     fun onPlayerQuit(event: PlayerQuitEvent) {
-        forRemoval[event.player.uniqueId] = System.currentTimeMillis() + CACHE_LIFETIME
+        synchronized(forRemoval) {
+            forRemoval[event.player.uniqueId] = System.currentTimeMillis() + CACHE_LIFETIME
+        }
     }
 
     fun tick() {
-        val toRemove = synchronized(forRemoval) {
-            forRemoval.filter { it.value < System.currentTimeMillis() }
-                .map { it.key }
+        val now = System.currentTimeMillis()
+        synchronized(forRemoval) {
+            val toRemove = forRemoval.filterValues { it < now }.keys.toList()
+            toRemove.forEach { playerUuid ->
+                forRemoval.remove(playerUuid)
+                persistencyLinkedCaches.forEach { it.evictCacheFor(playerUuid) }
+            }
         }
-        toRemove.forEach(forRemoval::remove)
-        toRemove.forEach(BreweryRecipes.recipeGuiItemCache::clearAll)
     }
 }

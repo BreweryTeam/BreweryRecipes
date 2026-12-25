@@ -13,43 +13,71 @@ import java.util.Collections.synchronizedMap
 
 class RecipeCompletionManager(private val storageImpl: StorageImpl) : PersistencyLinkedCache {
 
+    private sealed interface PendingCompletionOp {
+        data class Upsert(val recipe: BreweryRecipe) : PendingCompletionOp
+        data class Remove(val recipeKey: String) : PendingCompletionOp
+        data object ClearAll : PendingCompletionOp
+    }
+
     val backing = synchronizedMap(mutableMapOf<UUID, MutableMap<String, BreweryRecipe>>())
+    private var nextGeneration: Long = 0L
+    private val generations: MutableMap<UUID, Long> = mutableMapOf()
+    private val pendingOps: MutableMap<UUID, MutableList<PendingCompletionOp>> = mutableMapOf()
 
     fun insertOrUpdateRecipeCompletion(uuid: UUID, recipe: BreweryRecipe) {
-        val existing = synchronized(backing) { backing[uuid]?.get(recipe.identifier) }
-        if (existing != null) {
-            if (existing.score > recipe.score) return
-            if (existing.score == recipe.score) {
-                val ideal = BreweryRecipes.brewingIntegration.getRecipe(recipe.identifier) ?: return
-                val existingMismatches = typeMismatches(existing.steps, ideal.steps)
-                val newMismatches = typeMismatches(recipe.steps, ideal.steps)
-                if (existingMismatches < newMismatches) return
-                if (existingMismatches == newMismatches) {
-                    if (stepDeviation(existing.steps, ideal.steps) <= stepDeviation(recipe.steps, ideal.steps)) return
+        val accepted = synchronized(backing) {
+            val existing = backing[uuid]?.get(recipe.identifier)
+            if (existing != null) {
+                if (existing.score > recipe.score) return@synchronized false
+                if (existing.score == recipe.score) {
+                    val ideal = BreweryRecipes.brewingIntegration.getRecipe(recipe.identifier) ?: return@synchronized false
+                    val existingMismatches = typeMismatches(existing.steps, ideal.steps)
+                    val newMismatches = typeMismatches(recipe.steps, ideal.steps)
+                    if (existingMismatches < newMismatches) return@synchronized false
+                    if (existingMismatches == newMismatches) {
+                        if (stepDeviation(existing.steps, ideal.steps) <= stepDeviation(recipe.steps, ideal.steps)) {
+                            return@synchronized false
+                        }
+                    }
                 }
             }
+            backing.computeIfAbsent(uuid) { mutableMapOf() }[recipe.identifier] = recipe
+            if (generations.containsKey(uuid)) {
+                pendingOps.computeIfAbsent(uuid) { mutableListOf() }.add(PendingCompletionOp.Upsert(recipe))
+            }
+            true
         }
+        if (!accepted) return
         storageImpl.completedRecipeSession()
             .insertOrUpdateRecipeCompletion(uuid, recipe)
-        synchronized(backing) {
-            backing.computeIfAbsent(uuid) { mutableMapOf() }[recipe.identifier] = recipe
-        }
         BreweryRecipes.recipeGuiItemCache.invalidate(uuid, recipe.identifier)
     }
 
     fun removeCompletion(uuid: UUID, recipeKey: String) {
+        synchronized(backing) {
+            backing[uuid]?.remove(recipeKey)
+            if (generations.containsKey(uuid)) {
+                pendingOps.computeIfAbsent(uuid) { mutableListOf() }.add(PendingCompletionOp.Remove(recipeKey))
+            }
+        }
         storageImpl.completedRecipeSession()
             .removeRecipeCompletion(uuid, recipeKey)
-        backing[uuid]?.remove(recipeKey)
         BreweryRecipes.recipeGuiItemCache.invalidate(uuid, recipeKey)
     }
 
     fun contains(playerUuid: UUID, recipeKey: String): Boolean {
-        return backing[playerUuid]?.containsKey(recipeKey) ?: false
+        return synchronized(backing) {
+            backing[playerUuid]?.containsKey(recipeKey) ?: false
+        }
     }
 
     fun removeAll(playerUuid: UUID) {
-        val recipes = backing.remove(playerUuid)
+        val recipes = synchronized(backing) {
+            if (generations.containsKey(playerUuid)) {
+                pendingOps.computeIfAbsent(playerUuid) { mutableListOf() }.add(PendingCompletionOp.ClearAll)
+            }
+            backing.remove(playerUuid)
+        }
         recipes?.forEach {
             storageImpl.completedRecipeSession().removeRecipeCompletion(playerUuid, it.key)
         }
@@ -57,18 +85,53 @@ class RecipeCompletionManager(private val storageImpl: StorageImpl) : Persistenc
     }
 
     override fun initiateCacheFor(playerUuid: UUID) {
+        val loadGeneration = synchronized(backing) {
+            val next = ++nextGeneration
+            generations[playerUuid] = next
+            next
+        }
         storageImpl.completedRecipeSession()
             .selectRecipeCompletions(playerUuid)
             .thenAccept { completed ->
-                completed ?: return@thenAccept
-                backing[playerUuid] = completed.associateBy { it.recipeKey() }
-                    .toMutableMap()
+                val updated = synchronized(backing) {
+                    if (generations[playerUuid] != loadGeneration) {
+                        return@synchronized false
+                    }
+                    val ops = pendingOps.remove(playerUuid)
+                    generations.remove(playerUuid)
+                    if (completed == null) {
+                        return@synchronized false
+                    }
+                    val map = completed.associateBy { it.recipeKey() }.toMutableMap()
+                    ops?.forEach { op ->
+                        when (op) {
+                            is PendingCompletionOp.Upsert -> map[op.recipe.identifier] = op.recipe
+                            is PendingCompletionOp.Remove -> map.remove(op.recipeKey)
+                            PendingCompletionOp.ClearAll -> map.clear()
+                        }
+                    }
+                    backing[playerUuid] = map
+                    true
+                }
+                if (updated) {
+                    BreweryRecipes.recipeGuiItemCache.clearAll(playerUuid)
+                }
             }
     }
 
+    override fun evictCacheFor(playerUuid: UUID) {
+        synchronized(backing) {
+            generations.remove(playerUuid)
+            pendingOps.remove(playerUuid)
+            backing.remove(playerUuid)
+        }
+        BreweryRecipes.recipeGuiItemCache.clearAll(playerUuid)
+    }
+
     fun getCompletedRecipes(playerUuid: UUID): Collection<BreweryRecipe> {
-        return backing.getOrDefault(playerUuid, mapOf())
-            .values
+        return synchronized(backing) {
+            backing[playerUuid]?.values?.toList() ?: emptyList()
+        }
     }
 
     private fun stepDeviation(actual: List<Step>, ideal: List<Step>): Long {
